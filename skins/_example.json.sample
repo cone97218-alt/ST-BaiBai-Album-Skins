@@ -1,0 +1,6 @@
+{
+  "id": "warm-paper-example",
+  "name": "暖纸手账（示例）",
+  "hint": "把本文件改名为 xxx.json 放进 skins/ 目录即可自动生效",
+  "css": ".bba-root[data-skin=\"warm-paper-example\"] {\n  --bba-radius-panel: 14px;\n  --bba-radius-card: 10px;\n  --bba-radius-btn: 8px;\n}\n.bba-root[data-skin=\"warm-paper-example\"][data-mode=\"light\"] {\n  --bba-panel-solid: #faf5eb;\n  --bba-panel-bg: rgba(250, 245, 235, 0.96);\n  --bba-accent: #b85d38;\n  --bba-accent-rgb: 184, 93, 56;\n}\n.bba-root[data-skin=\"warm-paper-example\"][data-mode=\"dark\"] {\n  --bba-panel-solid: #1e1a16;\n  --bba-panel-bg: rgba(30, 26, 22, 0.96);\n  --bba-accent: #e59872;\n  --bba-accent-rgb: 229, 152, 114;\n}"
+}

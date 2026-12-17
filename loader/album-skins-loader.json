@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "enabled": true,
+  "name": "柏宝绘相册 · 外置皮肤库",
+  "id": "st-baibai-album-skins-loader",
+  "content": "// == 柏宝绘相册 · 外置皮肤库加载器 ==\n(function () {\n  var OWNER = 'cone97218-alt';\n  var REPO = 'ST-BaiBai-Album-Skins';\n  var PATH = 'loader/loader.js';\n  var host = (window.parent && window.parent !== window) ? window.parent : window;\n  function run(code) { new Function(code)(); }\n  function first(ps) {\n    return new Promise(function (res, rej) {\n      var n = ps.length, errs = [];\n      if (!n) return rej(new Error('empty'));\n      ps.forEach(function (p, i) { Promise.resolve(p).then(res, function (e) { errs[i] = e; if (--n === 0) rej(errs[0]); }); });\n    });\n  }\n  function get(u, ms) {\n    return new Promise(function (res, rej) {\n      var done = false, t = setTimeout(function () { if (!done) { done = true; rej(new Error('timeout')); } }, ms || 6000);\n      fetch(u, { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (txt) { if (!done) { done = true; clearTimeout(t); res(txt); } }, function (e) { if (!done) { done = true; clearTimeout(t); rej(e); } });\n    });\n  }\n  get('https://api.github.com/repos/' + OWNER + '/' + REPO + '/commits/main?t=' + Date.now(), 4000)\n    .then(function (raw) { return JSON.parse(raw).sha || 'main'; }, function () { return 'main'; })\n    .then(function (ref) {\n      return first([\n        get('https://fastly.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + ref + '/' + PATH, 7000),\n        get('https://gcore.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + ref + '/' + PATH, 7000),\n        get('https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + ref + '/' + PATH, 7000),\n        get('https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + ref + '/' + PATH, 7000)\n      ]);\n    })\n    .then(run)\n    .catch(function (err) { console.error('[相册皮肤加载器] 启动失败', err); });\n})();\n",
+  "info": "自动从 ST-BaiBai-Album-Skins 仓库同步 skins/ 目录下的所有外置皮肤。",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": true,
+    "button": true
+  }
+}

@@ -1,0 +1,18 @@
+// 把本文件改名为 xxx.js 放进 skins/ 目录即可自动执行。
+// 加载器会自动注入三个参数：album (window.STBaiBaiAlbum)、host (宿主 window)、doc (宿主 document)。
+
+album.registerSkin({
+  id: 'my-custom-skin',
+  name: '自定义皮肤示例',
+  hint: '带 JS 逻辑的外置皮肤示例',
+  css: `
+    .bba-root[data-skin="my-custom-skin"] {
+      --bba-radius-card: 12px;
+      --bba-gap: 12px;
+    }
+    .bba-root[data-skin="my-custom-skin"][data-mode="dark"] {
+      --bba-accent: #8ab4f8;
+      --bba-accent-rgb: 138, 180, 248;
+    }
+  `,
+});
