@@ -21,6 +21,7 @@
 
   var host = window.parent && window.parent !== window ? window.parent : window;
   var RT_KEY = '__ST_BAI_BAI_ALBUM_SKINS_CLEANUP__';
+  var APPLIED_IDS_KEY = '__ST_BAI_BAI_ALBUM_SKINS_IDS__';
   var state = { busy: false };
 
   function log() {
@@ -174,27 +175,48 @@
   }
 
   function applySkins(items) {
-    if (!Array.isArray(items) || !items.length) return 0;
     var album = host.STBaiBaiAlbum;
-    if (!album || typeof album.registerSkin !== 'function') return 0;
-    var count = 0;
-    items.forEach(function (item) {
-      if (!item || !item.code) return;
-      try {
-        if (/\.json$/i.test(item.path)) {
-          var skin = JSON.parse(item.code);
-          if (skin && typeof skin === 'object' && album.registerSkin(skin)) count += 1;
-        } else if (/\.js$/i.test(item.path)) {
-          var fn = new Function('album', 'host', 'doc', item.code);
-          fn(album, host, host.document);
-          count += 1;
+    if (!album || typeof album.registerSkin !== 'function') return { added: 0, removed: 0 };
+    var prevIds = Array.isArray(host[APPLIED_IDS_KEY]) ? host[APPLIED_IDS_KEY] : [];
+    var nextIds = [];
+    var added = 0;
+
+    if (Array.isArray(items)) {
+      items.forEach(function (item) {
+        if (!item || !item.code) return;
+        try {
+          if (/\.json$/i.test(item.path)) {
+            var skin = JSON.parse(item.code);
+            if (skin && typeof skin === 'object' && album.registerSkin(skin)) {
+              added += 1;
+              if (typeof skin.id === 'string' && nextIds.indexOf(skin.id) < 0) nextIds.push(skin.id);
+            }
+          } else if (/\.js$/i.test(item.path)) {
+            var before = typeof album.skins === 'function' ? album.skins().map(function (s) { return s.id; }) : [];
+            var fn = new Function('album', 'host', 'doc', item.code);
+            fn(album, host, host.document);
+            added += 1;
+            if (typeof album.skins === 'function') {
+              album.skins().forEach(function (s) {
+                if (before.indexOf(s.id) < 0 && nextIds.indexOf(s.id) < 0) nextIds.push(s.id);
+              });
+            }
+          }
+        } catch (err) {
+          log('皮肤加载失败:', item.path, err);
         }
-      } catch (err) {
-        log('皮肤加载失败:', item.path, err);
-      }
-    });
-    if (count > 0) log('已加载 ' + count + ' 个外置皮肤');
-    return count;
+      });
+    }
+
+    var removed = 0;
+    if (typeof album.unregisterSkin === 'function') {
+      prevIds.forEach(function (id) {
+        if (nextIds.indexOf(id) < 0 && album.unregisterSkin(id)) removed += 1;
+      });
+    }
+    host[APPLIED_IDS_KEY] = nextIds;
+    if (added > 0 || removed > 0) log('同步外置皮肤:', { added: added, removed: removed });
+    return { added: added, removed: removed };
   }
 
   function waitForAlbum(cb) {
@@ -242,9 +264,12 @@
         if (res.sha) void dbSet(KEY_SHA, res.sha);
         void dbSet(KEY_ITEMS, res.items);
         waitForAlbum(function () {
-          var n = applySkins(res.items);
-          if (n > 0 && host.toastr && typeof host.toastr.success === 'function') {
-            host.toastr.success('已同步 ' + n + ' 个外置皮肤', '相册皮肤库');
+          var r = applySkins(res.items);
+          if ((r.added > 0 || r.removed > 0) && host.toastr && typeof host.toastr.success === 'function') {
+            var parts = [];
+            if (r.added > 0) parts.push('加载 ' + r.added + ' 个');
+            if (r.removed > 0) parts.push('移除 ' + r.removed + ' 个');
+            host.toastr.success('外置皮肤已同步：' + parts.join('，'), '相册皮肤库');
           }
         });
         return true;
