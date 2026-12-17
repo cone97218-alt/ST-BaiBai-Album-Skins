@@ -241,7 +241,12 @@
         if (!res || res.unchanged || !res.items) return false;
         if (res.sha) void dbSet(KEY_SHA, res.sha);
         void dbSet(KEY_ITEMS, res.items);
-        waitForAlbum(function () { applySkins(res.items); });
+        waitForAlbum(function () {
+          var n = applySkins(res.items);
+          if (n > 0 && host.toastr && typeof host.toastr.success === 'function') {
+            host.toastr.success('已同步 ' + n + ' 个外置皮肤', '相册皮肤库');
+          }
+        });
         return true;
       })
       .catch(function (err) {
